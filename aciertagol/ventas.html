@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestión de Ventas | Aciertagol</title>
+    <link rel="icon" type="image/png" href="images/logo.png">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&family=Oswald:wght@400;600&display=swap" rel="stylesheet">
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+    <style>
+        :root { --primary: #004080; --accent: #00bfff; --bg-body: #f0f8ff; --text-dark: #1e293b; }
+        body { background-color: var(--bg-body); font-family: 'Poppins', sans-serif; padding-bottom: 60px; }
+        .navbar-admin { background: var(--primary); box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        .navbar-brand { color: white !important; font-family: 'Oswald', sans-serif; letter-spacing: 1px; font-size: 1.4rem; }
+        .stat-card { background: white; border-radius: 12px; padding: 20px; border-left: 5px solid var(--accent); box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .stat-val { font-size: 2rem; font-weight: 800; color: var(--text-dark); font-family: 'Oswald', sans-serif; }
+        .stat-label { font-size: 0.7rem; color: #64748b; font-weight: 700; text-transform: uppercase; }
+        .ticket-scroll-container { max-height: 120px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding-right: 5px; }
+        .ticket-item { background: #f1f5f9; border-left: 3px solid var(--accent); padding: 4px 8px; border-radius: 4px; font-family: 'Courier New', monospace; font-weight: 700; font-size: 0.8rem; color: #0f172a; display: flex; justify-content: space-between; }
+        .status-badge { padding: 4px 10px; border-radius: 20px; font-size: 0.7rem; font-weight: 800; cursor: pointer; display: inline-block; }
+        .st-paid { background: #dcfce7; color: #166534; } .st-pending { background: #fee2e2; color: #991b1b; }
+        .action-btn { width: 32px; height: 32px; border-radius: 6px; border: none; margin: 0 2px; }
+        .btn-edit { background: #e0f2fe; color: #0284c7; } .btn-trash { background: #fee2e2; color: #dc2626; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-expand navbar-dark navbar-admin sticky-top mb-4">
+        <div class="container-fluid">
+            <span class="navbar-brand"><i class="fa-solid fa-chart-pie me-2"></i> VENTAS</span>
+            <div class="d-flex gap-2">
+                <a href="reportes.html" class="btn btn-sm btn-light fw-bold rounded-pill px-3">REPORTES</a>
+                <a href="admin.html" class="btn btn-sm btn-outline-light rounded-pill px-3">CONFIG</a>
+                <button onclick="logout()" class="btn btn-sm btn-dark rounded-circle"><i class="fa-solid fa-power-off"></i></button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-md-3"><div class="stat-card"><div class="stat-val" id="kpi-total">0</div><div class="stat-label">TOTAL</div></div></div>
+            <div class="col-6 col-md-3"><div class="stat-card"><div class="stat-val text-success" id="kpi-pagados">0</div><div class="stat-label">PAGADOS</div></div></div>
+            <div class="col-6 col-md-3"><div class="stat-card"><div class="stat-val text-danger" id="kpi-pendientes">0</div><div class="stat-label">PENDIENTES</div></div></div>
+            <div class="col-6 col-md-3"><div class="stat-card"><div class="stat-val text-warning" id="kpi-dinero">$0</div><div class="stat-label">DINERO</div></div></div>
+        </div>
+
+        <div class="bg-white rounded-4 shadow-sm p-3 mb-4 border">
+            <div class="d-flex justify-content-between align-items-center gap-3">
+                <div class="btn-group">
+                    <button class="btn btn-sm btn-outline-primary active" onclick="filtrar('todos')">Todos</button>
+                    <button class="btn btn-sm btn-outline-success" onclick="filtrar('pagados')">Pagados</button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="filtrar('pendientes')">Pendientes</button>
+                </div>
+                <input type="text" id="buscador" class="form-control form-control-sm w-auto" placeholder="Buscar..." onkeyup="renderTabla()">
+            </div>
+            <div class="table-responsive mt-3">
+                <table class="table align-middle mb-0">
+                    <thead class="table-dark">
+                        <tr><th>ESTADO</th><th>FECHA</th><th>CLIENTE / TICKETS</th><th>TOTAL</th><th>ACCIONES</th></tr>
+                    </thead>
+                    <tbody id="tabla-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="modalEditar" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content border-0">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title fw-bold">EDITAR VENTA</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body bg-light">
+                    <input type="hidden" id="edit-id">
+                    <div class="row g-2 mb-3">
+                        <div class="col-8"><label class="small fw-bold">Nombre</label><input type="text" id="edit-nombre" class="form-control fw-bold"></div>
+                        <div class="col-4"><label class="small fw-bold">Monto $</label><input type="number" id="edit-total" class="form-control fw-bold"></div>
+                    </div>
+                    <div id="match-guide-container" class="alert alert-info py-1 small mb-2" style="max-height:100px; overflow-y:auto;"></div>
+                    <h6 class="fw-bold text-primary small mt-3"><i class="fa-solid fa-ticket me-1"></i> EDITAR PRONÓSTICOS</h6>
+                    <div id="container-tickets-edit" class="d-flex flex-column gap-2"></div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button onclick="guardarEdicion()" class="btn btn-primary fw-bold">GUARDAR CAMBIOS</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+const firebaseConfig={apiKey:"AIzaSyDk0Kic6TRsM5wHQLt3Jdk1GzQw01pRG1o",authDomain:"quiniela-2026-615ff.firebaseapp.com",projectId:"quiniela-2026-615ff",storageBucket:"quiniela-2026-615ff.firebasestorage.app",messagingSenderId:"951724095081",appId:"1:951724095081:web:0ee0cfb6def32529a294f8"},db=(firebase.initializeApp(firebaseConfig),firebase.firestore());sessionStorage.getItem("admin_auth")||(window.location.href="login.html");let PRECIO_BASE=20,ventasRAW=[],filtroActual="todos",MATCH_LIST=[];function expandirPronosticos(o){let n=[[]];for(let e=0;e<o.length;e++){let t=o[e]&&0<o[e].length?Array.isArray(o[e])?o[e]:o[e].split(""):["-"],a=[];n.forEach(e=>{t.forEach(t=>{a.push([...e,t])})}),n=a}return n}async function init(){try{let e=await db.collection("config").doc("semana").get();if(e.exists){let t=e.data();PRECIO_BASE=parseInt(t.costo)||20;MATCH_LIST=t.lista||[]}}catch(e){console.error(e)}escucharVentas()}function escucharVentas(){db.collection("ventas_2026").orderBy("fecha","desc").onSnapshot(t=>{ventasRAW=[];let a=0,n=0;t.forEach(t=>{let e=t.data();e.id=t.id;ventasRAW.push(e);if(e.pagado){n++;a+=parseInt(e.total)||0}});document.getElementById("kpi-total").innerText=ventasRAW.length;document.getElementById("kpi-pagados").innerText=n;document.getElementById("kpi-pendientes").innerText=ventasRAW.length-n;document.getElementById("kpi-dinero").innerText="$"+a.toLocaleString();renderTabla()})}function renderTabla(){const n=document.getElementById("buscador").value.toLowerCase();let t=ventasRAW.filter(t=>{let e=t.nombre&&t.nombre.toLowerCase().includes(n),a=true;if(filtroActual==="pagados")a=t.pagado;if(filtroActual==="pendientes")a=!t.pagado;return e&&a});const i=document.getElementById("tabla-body");i.innerHTML="";t.forEach(t=>{let e='<div class="ticket-scroll-container">',a=t.tickets||(t.pronosticos?[{pronos:t.pronosticos}]:[]),o=1;a.forEach(t=>{let p=t.pronos||t;expandirPronosticos(Array.isArray(p)?p:p.split("")).forEach(t=>{e+=`<div class="ticket-item"><span>#${o} ${t.join("-")}</span><small>$${PRECIO_BASE}</small></div>`;o++})});e+="</div>";let s=t.pagado?"st-paid":"st-pending",l=t.pagado?"PAGADO":"PENDIENTE";i.innerHTML+=`<tr><td class="text-center"><span onclick="togglePago('${t.id}',${t.pagado})" class="status-badge ${s}">${l}</span></td><td class="text-center text-muted small">${new Date(t.fecha).toLocaleDateString()}</td><td><span class="client-name">${t.nombre}</span>${e}</td><td class="text-center fw-bold text-success">$${t.total}</td><td class="text-center"><button onclick="abrirEditar('${t.id}')" class="action-btn btn-edit"><i class="fa-solid fa-pen"></i></button><button onclick="borrar('${t.id}')" class="action-btn btn-trash"><i class="fa-solid fa-trash"></i></button></td></tr>`})}window.abrirEditar=e=>{var t=ventasRAW.find(t=>t.id===e);document.getElementById("edit-id").value=e,document.getElementById("edit-nombre").value=t.nombre,document.getElementById("edit-total").value=t.total;let a="";MATCH_LIST.forEach((t,e)=>{(t.L||t.V)&&(a+=`<div>${e+1}. ${t.L} vs ${t.V}</div>`)}),document.getElementById("match-guide-container").innerHTML=a;const o=document.getElementById("container-tickets-edit");o.innerHTML="";t=t.tickets&&Array.isArray(t.tickets)?t.tickets:t.pronosticos?[{pronos:t.pronosticos}]:[];let n=1;t.forEach(t=>{expandirPronosticos(Array.isArray(t.pronos)?t.pronos:t.pronos.split("")).forEach(t=>{o.innerHTML+=`<div class="input-group input-group-sm mb-1"><span class="input-group-text fw-bold">#${n}</span><input type="text" class="form-control simple-ticket-input" value="${t.join("")}" maxlength="9"></div>`,n++})}),new bootstrap.Modal(document.getElementById("modalEditar")).show()},window.guardarEdicion=async()=>{var t=document.getElementById("edit-id").value,e=document.getElementById("edit-nombre").value,a=document.getElementById("edit-total").value,o=document.querySelectorAll(".simple-ticket-input"),n=[];for(let t=0;t<o.length;t++){var i=o[t].value;if(i.length<9)return alert("Fila incompleta");n.push({pronos:i.split(""),costo:PRECIO_BASE})}await db.collection("ventas_2026").doc(t).update({nombre:e,total:parseInt(a),tickets:n}),bootstrap.Modal.getInstance(document.getElementById("modalEditar")).hide()},window.filtrar=t=>{filtroActual=t,renderTabla()},window.togglePago=async(t,e)=>{confirm("¿Cambiar pago?")&&await db.collection("ventas_2026").doc(t).update({pagado:!e})},window.borrar=async t=>{confirm("¿Eliminar?")&&await db.collection("ventas_2026").doc(t).delete()},window.logout=()=>{sessionStorage.clear(),window.location.href="login.html"},init();
+</script>
+</body>
+</html>

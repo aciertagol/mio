@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Centro de Reportes | Aciertagol</title>
+    <link rel="icon" type="image/png" href="images/logo.png">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700&family=Oswald:wght@400;600&display=swap" rel="stylesheet">
+    
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+    <style>
+        :root { --primary: #002b5c; --accent: #0066cc; --bg-body: #f4f7fa; }
+        body { background-color: var(--bg-body); font-family: 'Outfit', sans-serif; padding-bottom: 60px; }
+        .navbar-admin { background: #fff; border-bottom: 1px solid #e1e8ed; }
+        
+        .report-card { 
+            background: white; border: none; border-radius: 16px; padding: 25px; 
+            text-align: center; height: 100%; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05); transition: 0.3s; 
+            border-top: 5px solid transparent; 
+            display:flex; flex-direction:column; justify-content:space-between; 
+        }
+        .report-card:hover { transform: translateY(-5px); box-shadow: 0 10px 30px rgba(0,0,0,0.08); }
+        
+        /* Colores */
+        .card-sabana { border-top-color: #800020; }
+        .card-tickets { border-top-color: #002b5c; }
+        .card-finance { border-top-color: #f1c40f; }
+        .card-whatsapp { border-top-color: #25D366; }
+
+        .icon-box { font-size: 2.5rem; margin-bottom: 15px; opacity: 0.9; }
+        .preview-box { background: #f8f9fa; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 10px; font-size: 0.8rem; color: #64748b; margin-bottom: 10px; }
+        
+        .form-switch .form-check-input { width: 2.5em; height: 1.25em; cursor: pointer; }
+        .form-switch .form-check-input:checked { background-color: var(--accent); border-color: var(--accent); }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-expand navbar-light navbar-admin sticky-top mb-5">
+        <div class="container-fluid">
+            <span class="navbar-brand text-primary fw-bold" style="font-family:'Oswald'">CENTRO DE REPORTES</span>
+            <div class="d-flex gap-2">
+                <a href="ventas.html" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold">VOLVER</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="row g-4 justify-content-center">
+            
+            <div class="col-md-6 col-lg-3">
+                <div class="report-card card-sabana">
+                    <div>
+                        <div class="icon-box" style="color:#800020"><i class="fa-solid fa-table-cells"></i></div>
+                        <h4 class="fw-bold text-dark">SÁBANA COMPLETA</h4>
+                        <p class="text-muted small">Tabla tradicional con todos los participantes y puntos.</p>
+                        
+                        <div class="form-check form-switch d-flex justify-content-center gap-2 mb-3">
+                            <input class="form-check-input" type="checkbox" id="chkSabanaReserva">
+                            <label class="form-check-label small fw-bold text-muted pt-1" for="chkSabanaReserva">¿Incluir Reserva?</label>
+                        </div>
+
+                        <div class="preview-box"><i class="fa-solid fa-trophy me-1"></i> Calificación Automática</div>
+                    </div>
+                    <button onclick="generarSabana()" class="btn btn-dark w-100 mt-2 shadow-sm" style="background:#800020; border:none; border-radius:50px;">
+                        <i class="fa-solid fa-file-excel me-2"></i> DESCARGAR SÁBANA
+                    </button>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-3">
+                <div class="report-card card-whatsapp">
+                    <div>
+                        <div class="icon-box" style="color:#25D366"><i class="fa-solid fa-ranking-star"></i></div>
+                        <h4 class="fw-bold text-dark">REPORTE DE AVANCE</h4>
+                        <p class="text-muted small">Resumen de líderes y eliminados al momento.</p>
+                        
+                        <div class="form-check form-switch d-flex justify-content-center gap-2 mb-3">
+                            <input class="form-check-input" type="checkbox" id="chkAvanceReserva">
+                            <label class="form-check-label small fw-bold text-muted pt-1" for="chkAvanceReserva">¿Incluir Reserva?</label>
+                        </div>
+
+                        <div class="preview-box"><i class="fa-solid fa-bolt me-1"></i> Líderes y 0 Aciertos</div>
+                    </div>
+                    <div class="d-grid gap-2 mt-2">
+                        <button onclick="generarReporteTexto()" class="btn text-white fw-bold shadow-sm" style="background:#25D366; border-radius:50px;">
+                            <i class="fa-brands fa-whatsapp me-2"></i> COPIAR TEXTO
+                        </button>
+                        <button onclick="descargarAvanceExcel()" class="btn btn-outline-success fw-bold shadow-sm" style="border-radius:50px;">
+                            <i class="fa-solid fa-file-excel me-2"></i> BAJAR EXCEL
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-3">
+                <div class="report-card card-tickets">
+                    <div>
+                        <div class="icon-box text-primary"><i class="fa-solid fa-list-check"></i></div>
+                        <h4 class="fw-bold text-dark">LISTA SIMPLE</h4>
+                        <p class="text-muted small">Listado de apuestas sin calificar (para imprimir).</p>
+                        
+                        <div class="form-check form-switch d-flex justify-content-center gap-2 mb-3">
+                            <input class="form-check-input" type="checkbox" id="chkListaReserva">
+                            <label class="form-check-label small fw-bold text-muted pt-1" for="chkListaReserva">¿Incluir Reserva?</label>
+                        </div>
+
+                        <div class="preview-box"><i class="fa-solid fa-image me-1"></i> Con Escudos</div>
+                    </div>
+                    <button onclick="generarTicketsSabana()" class="btn btn-primary w-100 mt-2 shadow-sm" style="border-radius:50px;">
+                        <i class="fa-solid fa-file-excel me-2"></i> DESCARGAR LISTA
+                    </button>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-3">
+                <div class="report-card card-finance">
+                    <div>
+                        <div class="icon-box text-warning"><i class="fa-solid fa-chart-pie"></i></div>
+                        <h4 class="fw-bold text-dark">FINANZAS DETALLADAS</h4>
+                        <p class="text-muted small">Balance, gastos y reparto.</p>
+                        <div class="preview-box"><i class="fa-solid fa-calculator me-1"></i> Económico</div>
+                    </div>
+                    <button onclick="generarFinanzas()" class="btn btn-warning text-white w-100 mt-auto shadow-sm" style="border-radius:50px;">
+                        <i class="fa-solid fa-file-invoice-dollar me-2"></i> DESCARGAR FINANZAS
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="modal fade" id="modalTexto" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title fw-bold"><i class="fa-brands fa-whatsapp me-2"></i> TEXTO PARA WHATSAPP</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <textarea id="area-texto" class="form-control" rows="15" style="font-size:0.9rem;"></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button onclick="copiarTexto()" class="btn btn-dark w-100 fw-bold">COPIAR TEXTO</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <button onclick="abrirModalColores()" class="btn btn-secondary shadow-lg" style="position:fixed; bottom:20px; right:20px; z-index:9999; border-radius:50px;">
+        <i class="fa-solid fa-palette"></i> Colores
+    </button>
+
+    <div class="modal fade" id="modalColores" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-dark text-white">
+                    <h5 class="modal-title"><i class="fa-solid fa-palette me-2"></i> Personalizar Reportes</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-12"><h6 class="border-bottom pb-2">Resultados Oficiales</h6></div>
+                        <div class="col-4 text-center"><input type="color" id="col-resL" class="form-control form-control-color w-100" value="#92d050"><label class="small">Local</label></div>
+                        <div class="col-4 text-center"><input type="color" id="col-resE" class="form-control form-control-color w-100" value="#ffff00"><label class="small">Empate</label></div>
+                        <div class="col-4 text-center"><input type="color" id="col-resV" class="form-control form-control-color w-100" value="#ff5050"><label class="small">Visita</label></div>
+
+                        <div class="col-12 mt-3"><h6 class="border-bottom pb-2">Apuestas (Sin Calificar)</h6></div>
+                        <div class="col-4 text-center"><input type="color" id="col-pronoL" class="form-control form-control-color w-100" value="#e2efda"><label class="small">Local</label></div>
+                        <div class="col-4 text-center"><input type="color" id="col-pronoE" class="form-control form-control-color w-100" value="#fff2cc"><label class="small">Empate</label></div>
+                        <div class="col-4 text-center"><input type="color" id="col-pronoV" class="form-control form-control-color w-100" value="#fce4d6"><label class="small">Visita</label></div>
+
+                        <div class="col-12 mt-3"><h6 class="border-bottom pb-2">Calificación y Cabeceras</h6></div>
+                        <div class="col-6 text-center"><input type="color" id="col-acierto" class="form-control form-control-color w-100" value="#00b050"><label class="small">Acierto</label></div>
+                        <div class="col-6 text-center"><input type="color" id="col-fallo" class="form-control form-control-color w-100" value="#ff0000"><label class="small">Fallo</label></div>
+                        <div class="col-12 mt-2 text-center"><input type="color" id="col-header" class="form-control form-control-color w-100" value="#002b5c"><label class="small">Cabecera Principal</label></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="resetColores()">Restaurar</button>
+                    <button type="button" class="btn btn-primary" onclick="aplicarColores()">Aplicar Cambios</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // CONFIGURACIÓN FIREBASE
+    const firebaseConfig = { apiKey: "AIzaSyDk0Kic6TRsM5wHQLt3Jdk1GzQw01pRG1o", authDomain: "quiniela-2026-615ff.firebaseapp.com", projectId: "quiniela-2026-615ff", storageBucket: "quiniela-2026-615ff.firebasestorage.app", messagingSenderId: "951724095081", appId: "1:951724095081:web:0ee0cfb6def32529a294f8" };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    if(!sessionStorage.getItem('admin_auth')) window.location.href = 'login.html';
+
+    let configData = {};
+    let resultadosOficiales = {};
+    let ventasData = [];
+    let datosCargados = false; // Flag para controlar estado de carga
+    
+    const PRECIO_BASE = 20; const GASTO_X_TICKET = 5;
+
+    async function initData() {
+        try {
+            // Carga paralela para mayor velocidad
+            const [docConfig, docRes, snapVentas] = await Promise.all([
+                db.collection('config').doc('semana').get(),
+                db.collection('config').doc('resultados').get(),
+                db.collection('ventas_2026').where('pagado', '==', true).get()
+            ]);
+
+            if(docConfig.exists) configData = docConfig.data();
+            if(docRes.exists) resultadosOficiales = docRes.data();
+            
+            snapVentas.forEach(doc => { 
+                let d = doc.data(); 
+                d.id = doc.id; 
+                ventasData.push(d); 
+            });
+
+        } catch(e){
+            console.error("Error cargando datos:", e);
+        } finally {
+            datosCargados = true; // Ya terminó de cargar (sea éxito o vacío)
+        }
+    }
+    initData();
+
+    // ==========================================
+    // NUEVO: GESTIÓN DE COLORES
+    // ==========================================
+    let misColores = {
+        resL: '#92d050', resE: '#ffff00', resV: '#ff5050',
+        pronoL: '#e2efda', pronoE: '#fff2cc', pronoV: '#fce4d6',
+        acierto: '#00b050', fallo: '#ff0000', header: '#002b5c'
+    };
+
+    function abrirModalColores() {
+        new bootstrap.Modal(document.getElementById('modalColores')).show();
+    }
+
+    function aplicarColores() {
+        misColores.resL = document.getElementById('col-resL').value;
+        misColores.resE = document.getElementById('col-resE').value;
+        misColores.resV = document.getElementById('col-resV').value;
+        misColores.pronoL = document.getElementById('col-pronoL').value;
+        misColores.pronoE = document.getElementById('col-pronoE').value;
+        misColores.pronoV = document.getElementById('col-pronoV').value;
+        misColores.acierto = document.getElementById('col-acierto').value;
+        misColores.fallo = document.getElementById('col-fallo').value;
+        misColores.header = document.getElementById('col-header').value;
+        
+        bootstrap.Modal.getInstance(document.getElementById('modalColores')).hide();
+        alert("✅ Colores actualizados. Genera el reporte nuevamente.");
+    }
+
+    function resetColores() {
+        document.getElementById('col-resL').value = '#92d050';
+        document.getElementById('col-resE').value = '#ffff00';
+        document.getElementById('col-resV').value = '#ff5050';
+        document.getElementById('col-pronoL').value = '#e2efda';
+        document.getElementById('col-pronoE').value = '#fff2cc';
+        document.getElementById('col-pronoV').value = '#fce4d6';
+        document.getElementById('col-acierto').value = '#00b050';
+        document.getElementById('col-fallo').value = '#ff0000';
+        document.getElementById('col-header').value = '#002b5c';
+        aplicarColores();
+    }
+
+    // ==========================================
+    // VALIDACIÓN DE DATOS
+    // ==========================================
+    function validarDatos() {
+        if (!datosCargados) {
+            alert("⏳ Cargando información de la base de datos... Por favor intenta en unos segundos.");
+            return false;
+        }
+        if (ventasData.length === 0) {
+            alert("⚠️ SIN DATOS PARA REPORTAR\n\nNo hay ventas registradas actualmente.");
+            return false;
+        }
+        return true;
+    }
+
+    // ==========================================
+    // UTILIDADES (Actualizadas con colores)
+    // ==========================================
+    function getBannerHTML() {
+        if(configData.banners && configData.banners.length > 0) {
+            return '<img src="' + configData.banners[0] + '" height="120" style="display:block; margin:auto;">';
+        }
+        return '<h1 style="text-align:center; color:#002b5c;">ACIERTAGOL - QUINIELA OFICIAL</h1>';
+    }
+
+    function getExcelHeader(titulo, cols) {
+        return '<tr><td colspan="' + cols + '" style="background:#ffffff; text-align:center; height:130px;">' + getBannerHTML() + '</td></tr>' +
+               '<tr><td colspan="' + cols + '" style="background:' + misColores.header + '; color:white; font-size:16px; font-weight:bold; text-align:center; height:40px;">' + titulo + '</td></tr>';
+    }
+
+    function getHeaderPartidosHTML(incluirReserva) {
+        let headers = "";
+        let lista = configData.lista || [];
+        let loopLimit = incluirReserva ? lista.length : (lista.length - 1); 
+
+        for(let i=0; i<loopLimit; i++) {
+            let p = lista[i];
+            // Cabeceras usan el color principal seleccionado
+            headers += '<th style="background:' + misColores.header + '; color:white; border:1px solid #000; height:100px; text-align:center; vertical-align:middle; width:60px;"><div style="writing-mode:vertical-rl; transform:rotate(180deg); margin:auto;">' + p.L + ' vs ' + p.V + '</div></th>';
+        }
+        return headers;
+    }
+
+    function expandirPronosticos(pronosticosArray) {
+        let resultados = [[]];
+        for (let i = 0; i < pronosticosArray.length; i++) {
+            let opciones = (pronosticosArray[i] && pronosticosArray[i].length > 0) ? pronosticosArray[i].split('') : ['-'];
+            let temp = [];
+            resultados.forEach(prev => { opciones.forEach(opcion => { temp.push([...prev, opcion]); }); });
+            resultados = temp;
+        }
+        return resultados;
+    }
+
+    function procesarBoletos(ordenarPorPuntos) {
+        let listaPartidos = configData.lista || [];
+        let listaPlana = [];
+        ventasData.forEach(v => {
+            let boletos = (v.tickets && Array.isArray(v.tickets)) ? v.tickets : (v.pronosticos ? [{ pronos: v.pronosticos }] : []);
+            boletos.forEach((bol, i) => {
+                let nombreBase = boletos.length > 1 ? v.nombre + ' (' + (i+1) + ')' : v.nombre;
+                let misPronosticosRaw = Array.isArray(bol.pronos) ? bol.pronos : (bol.pronos || "").split('');
+                let combinaciones = expandirPronosticos(misPronosticosRaw);
+                combinaciones.forEach((comboSimple) => {
+                    let aciertos = 0;
+                    let tieneResultado = false;
+                    let totalOficiales = listaPartidos.length - 1; 
+                    for(let k=0; k<totalOficiales; k++) {
+                        let miProno = comboSimple[k] || "-";
+                        let ganador = resultadosOficiales['p'+k] || "";
+                        if(ganador) { tieneResultado = true; if(miProno === ganador) aciertos++; }
+                    }
+                    listaPlana.push({ nombre: nombreBase, pronosticos: comboSimple, pts: aciertos, calificado: tieneResultado });
+                });
+            });
+        });
+        if(ordenarPorPuntos) listaPlana.sort((a, b) => b.pts - a.pts);
+        else listaPlana.sort((a, b) => a.nombre.localeCompare(b.nombre));
+        return listaPlana;
+    }
+
+    // ==========================================
+    // 1. REPORTE WHATSAPP (INTELIGENTE)
+    // ==========================================
+    function generarReporteTexto() {
+        if(!validarDatos()) return;
+
+        let datos = procesarBoletos(true); 
+        let partidosJugados = 0;
+        let lista = configData.lista || [];
+        let resultadosStr = [];
+        for(let i=0; i<lista.length-1; i++) {
+            let r = resultadosOficiales['p'+i];
+            if(r) { partidosJugados++; resultadosStr.push('['+r+']'); } else { resultadosStr.push('[?]'); }
+        }
+        
+        if(partidosJugados === 0) return alert("⚠️ Aún no has guardado resultados en el Panel Admin para generar un reporte de avance.");
+        
+        let maxPts = datos[0].pts;
+        let lideres = datos.filter(d => d.pts === maxPts);
+        let ceros = datos.filter(d => d.pts === 0);
+
+        let txt = '⚽ *REPORTE DE JORNADA* ⚽\n📊 Avance: ' + partidosJugados + '/9 Partidos\n📝 Resultados: ' + resultadosStr.join(' ') + '\n\n';
+        txt += '🏆 *LÍDERES (' + maxPts + ' Aciertos)*\n';
+        lideres.slice(0, 20).forEach(l => txt += '• ' + l.nombre + '\n');
+        if(lideres.length > 20) txt += '... y ' + (lideres.length - 20) + ' más.\n';
+        
+        let pct0 = (configData.pct_0 !== undefined) ? parseInt(configData.pct_0) : 0;
+        if(pct0 > 0) {
+            txt += '\n📉 *CANDIDATOS AL 0 (0 Aciertos)*\n';
+            if(ceros.length > 0) { 
+                ceros.slice(0, 20).forEach(c => txt += '• ' + c.nombre + '\n'); 
+                if(ceros.length > 20) txt += '... y ' + (ceros.length - 20) + ' más.\n'; 
+            } else { 
+                txt += '(Todos llevan al menos 1 acierto)\n'; 
+            }
+        }
+
+        txt += '\n📅 *¡Aún faltan ' + (9 - partidosJugados) + ' partidos! Nada está escrito.*';
+        document.getElementById('area-texto').value = txt;
+        new bootstrap.Modal(document.getElementById('modalTexto')).show();
+    }
+    window.copiarTexto = () => { let t = document.getElementById('area-texto'); t.select(); document.execCommand('copy'); alert("Copiado"); };
+
+    // ==========================================
+    // 2. REPORTE AVANCE EXCEL (Actualizado con colores)
+    // ==========================================
+    function descargarAvanceExcel() {
+        if(!validarDatos()) return;
+
+        let incluirReserva = document.getElementById('chkAvanceReserva').checked;
+        let listaPartidos = configData.lista || [];
+        
+        let indicesJugados = [];
+        let limite = incluirReserva ? listaPartidos.length : (listaPartidos.length - 1);
+
+        for(let i=0; i<limite; i++) {
+            if(resultadosOficiales['p'+i] || (incluirReserva && i === listaPartidos.length - 1)) {
+                indicesJugados.push(i);
+            }
+        }
+
+        if(indicesJugados.length === 0) return alert("⚠️ No hay partidos jugados (o resultados guardados) para generar este reporte.");
+
+        let boletosProcesados = procesarBoletos(true); 
+
+        let headersHTML = "";
+        let filaResultados = "";
+        
+        indicesJugados.forEach(idx => {
+            let p = listaPartidos[idx];
+            let res = resultadosOficiales['p'+idx] || "";
+            // COLOR DINÁMICO RESULTADOS
+            let bgRes = res==='L'? misColores.resL :(res==='E'? misColores.resE :(res==='V'? misColores.resV :'#ffffff'));
+            
+            headersHTML += '<th style="background:' + misColores.header + '; color:white; border:1px solid #000; height:100px; text-align:center; vertical-align:middle; width:60px;"><div style="writing-mode:vertical-rl; transform:rotate(180deg); margin:auto;">' + p.L + ' vs ' + p.V + '</div></th>';
+            filaResultados += '<td style="background:'+bgRes+'; border:2px solid #000; text-align:center; font-weight:bold;">'+(res||"-")+'</td>';
+        });
+
+        let filasHTML = "";
+        boletosProcesados.forEach((bol, idx) => {
+            let celdas = "";
+            indicesJugados.forEach(k => {
+                let char = bol.pronosticos[k] || "-";
+                let ganador = resultadosOficiales['p'+k];
+                let bg = "#fff", color = "#000", border = "1px solid #ccc";
+                
+                if(ganador) {
+                    if(char.includes(ganador)) { 
+                        bg = misColores.acierto; color="#fff"; border="2px solid #000"; 
+                    } else { 
+                        bg = misColores.fallo; color="#fff"; 
+                    }
+                } else {
+                    // COLORES PRONÓSTICOS DINÁMICOS
+                    if(char==='L') bg=misColores.pronoL; else if(char==='E') bg=misColores.pronoE; else if(char==='V') bg=misColores.pronoV;
+                }
+                
+                celdas += '<td style="background:'+bg+'; color:'+color+'; border:'+border+'; text-align:center; font-weight:bold;">'+char+'</td>';
+            });
+            filasHTML += '<tr><td style="border:1px solid #000; text-align:center;">'+(idx+1)+'</td><td style="border:1px solid #000; font-weight:bold; padding:5px;">'+bol.nombre+'</td>'+celdas+'<td style="border:2px solid #000; text-align:center; font-weight:bold; font-size:14px; background:#ffd700;">'+bol.pts+'</td></tr>';
+        });
+
+        let cols = indicesJugados.length + 3;
+        let html = '<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"><' + '/head><body>';
+        html += '<table border="1" style="font-family:Arial, sans-serif; font-size:12px; border-collapse:collapse;">';
+        html += getExcelHeader("REPORTE DE AVANCE (" + indicesJugados.length + " JUGADOS)", cols);
+        html += '<tr style="background:#800020; color:white;"><th>#</th><th>PARTICIPANTE</th>' + headersHTML + '<th>PTS</th></tr>';
+        html += '<tr><td colspan="2" style="background:#333; color:white; text-align:center;">RESULTADOS</td>' + filaResultados + '<td style="background:#333;"></td></tr>';
+        html += filasHTML + '</table>';
+        html += '<' + '/body><' + '/html>';
+        
+        descargar(html, "Avance_Sábana.xls");
+    }
+
+    // ==========================================
+    // 3. SÁBANA COMPLETA (Actualizada con colores)
+    // ==========================================
+    function generarSabana() {
+        if(!validarDatos()) return;
+
+        let incluirReserva = document.getElementById('chkSabanaReserva').checked;
+        let listaPartidos = configData.lista || [];
+        let boletosProcesados = procesarBoletos(true);
+        let headersPartidos = getHeaderPartidosHTML(incluirReserva); // Usa los colores dinámicos
+        
+        let totalDinero=0, totalApuestas=0;
+        ventasData.forEach(v => { let m=parseInt(v.total)||0; totalDinero+=m; let n=Math.floor(m/PRECIO_BASE); if(n<1)n=1; totalApuestas+=n; });
+        let bolsa = totalDinero - (totalApuestas * GASTO_X_TICKET);
+
+        let filaResultados = "";
+        let loopLimit = incluirReserva ? listaPartidos.length : (listaPartidos.length - 1);
+
+        for(let idx=0; idx<loopLimit; idx++) {
+            let res = resultadosOficiales['p'+idx] || ""; 
+            // COLOR DINÁMICO RESULTADOS
+            let bg = res==='L'? misColores.resL :(res==='E'? misColores.resE :(res==='V'? misColores.resV :'#ffffff'));
+            filaResultados += '<td style="background:'+bg+'; border:2px solid #000; text-align:center; font-weight:bold;">'+(res||"-")+'</td>';
+        }
+
+        let filasHTML = "";
+        boletosProcesados.forEach((bol, idx) => {
+            let celdas = "";
+            for(let k=0; k<loopLimit; k++) {
+                let char = bol.pronosticos[k] || "-";
+                let ganador = resultadosOficiales['p'+k] || "";
+                let bg = "#fff", color = "#000", border = "1px solid #ccc";
+                if(ganador) { 
+                    if(char.includes(ganador)) { 
+                        bg = misColores.acierto; color="#fff"; border="2px solid #000"; 
+                    } else { 
+                        bg = misColores.fallo; color="#fff"; 
+                    } 
+                } else { 
+                    // COLOR DINÁMICO PRONÓSTICOS
+                    if(char==='L') bg=misColores.pronoL; else if(char==='E') bg=misColores.pronoE; else if(char==='V') bg=misColores.pronoV; 
+                    if(char.length>1) bg='#f0f0f0'; 
+                }
+                celdas += '<td style="background:'+bg+'; color:'+color+'; border:'+border+'; text-align:center; font-weight:bold;">'+char+'</td>';
+            }
+            filasHTML += '<tr><td style="border:1px solid #000; text-align:center;">'+(idx+1)+'</td><td style="border:1px solid #000; font-weight:bold; padding:5px;">'+bol.nombre+'</td>'+celdas+'<td style="border:2px solid #000; text-align:center; font-weight:bold; font-size:14px;">'+(bol.calificado?bol.pts:"")+'</td></tr>';
+        });
+
+        let cols = loopLimit + 3;
+        let html = '<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"><' + '/head><body>';
+        html += '<table border="1" style="font-family:Arial, sans-serif; font-size:12px; border-collapse:collapse;">';
+        html += getExcelHeader("SÁBANA DE RESULTADOS OFICIAL", cols);
+        html += '<tr><td colspan="' + cols + '" style="text-align:center; color:red; font-size:16px;">BOLSA ACUMULADA: $' + bolsa.toLocaleString() + '</td></tr>';
+        html += '<tr style="background:#800020; color:white;"><th>#</th><th>PARTICIPANTE</th>' + headersPartidos + '<th>PTS</th></tr>';
+        html += '<tr><td colspan="2" style="background:#333; color:white; text-align:center;">RESULTADOS</td>' + filaResultados + '<td style="background:#333;"></td></tr>';
+        html += filasHTML + '</table>';
+        html += '<' + '/body><' + '/html>';
+        
+        descargar(html, "Sabana_Resultados.xls");
+    }
+
+    // ==========================================
+    // 4. LISTA SIMPLE (Actualizada con colores)
+    // ==========================================
+    function generarTicketsSabana() {
+        if(!validarDatos()) return;
+
+        let incluirReserva = document.getElementById('chkListaReserva').checked;
+        let listaPartidos = configData.lista || [];
+        let boletosProcesados = procesarBoletos(false);
+        let headersPartidos = getHeaderPartidosHTML(incluirReserva);
+        let filasHTML = "";
+        let loopLimit = incluirReserva ? listaPartidos.length : (listaPartidos.length - 1);
+        
+        boletosProcesados.forEach((bol, idx) => {
+            let celdas = "";
+            for(let k=0; k<loopLimit; k++) {
+                let char = bol.pronosticos[k] || "-";
+                let bg = "#fff";
+                // COLOR DINÁMICO PRONÓSTICOS
+                if(char==='L') bg=misColores.pronoL; else if(char==='E') bg=misColores.pronoE; else if(char==='V') bg=misColores.pronoV;
+                if(char.length>1) bg='#f0f0f0';
+                celdas += '<td style="background:'+bg+'; border:1px solid #ccc; text-align:center;">'+char+'</td>';
+            }
+            filasHTML += '<tr><td style="border:1px solid #000;">'+(idx+1)+'</td><td style="border:1px solid #000;">'+bol.nombre+'</td>'+celdas+'</tr>';
+        });
+        
+        let cols = loopLimit + 2;
+        let html = '<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"><' + '/head><body>';
+        html += '<table border="1" style="font-family:Arial; font-size:12px;">';
+        html += getExcelHeader("LISTA DE PARTICIPANTES (SIN CALIFICAR)", cols);
+        html += '<tr style="background:#002b5c; color:white;"><th>#</th><th>NOMBRE</th>' + headersPartidos + '</tr>';
+        html += filasHTML + '</table>';
+        html += '<' + '/body><' + '/html>';
+        
+        descargar(html, "Lista_Participantes.xls");
+    }
+
+    // ==========================================
+    // 5. FINANZAS (Sin cambios necesarios)
+    // ==========================================
+    function generarFinanzas() {
+        if(!validarDatos()) return;
+        
+        let totalDinero = 0;
+        let totalApuestas = 0;
+        let filas = "";
+        
+        ventasData.forEach(v => { 
+            let m = parseInt(v.total) || 0; 
+            totalDinero += m; 
+            let n = Math.floor(m / PRECIO_BASE); 
+            if(n < 1) n = 1; 
+            totalApuestas += n; 
+            filas += '<tr><td>' + v.nombre + '</td><td>$' + v.total + '</td><td>' + n + '</td></tr>'; 
+        });
+
+        let gastos = totalApuestas * GASTO_X_TICKET;
+        let neta = totalDinero - gastos;
+
+        let pct1 = (configData.pct_1 !== undefined) ? configData.pct_1 : 80;
+        let pct2 = (configData.pct_2 !== undefined) ? configData.pct_2 : 20;
+        let pct0 = (configData.pct_0 !== undefined) ? configData.pct_0 : 0;
+
+        let m1 = neta * (pct1 / 100);
+        let m2 = neta * (pct2 / 100);
+        let m0 = neta * (pct0 / 100);
+
+        const fmt = (n) => '$' + n.toLocaleString('es-MX', {minimumFractionDigits: 2});
+
+        let html = '<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"><' + '/head><body>';
+        html += '<table border="0" style="font-family:Arial;">';
+        
+        html += getExcelHeader("REPORTE FINANCIERO DETALLADO", 3);
+        
+        html += '<tr><td><strong>FECHA EMISIÓN:</strong></td><td colspan="2">' + new Date().toLocaleDateString() + ' ' + new Date().toLocaleTimeString() + '</td></tr>';
+        html += '<tr><td><strong>TICKETS VENDIDOS:</strong></td><td colspan="2">' + totalApuestas + '</td></tr>';
+        html += '<tr><td colspan="3" style="height:10px;"></td></tr>';
+
+        html += '<tr style="background:#e3f2fd;"><td><strong>INGRESOS TOTALES</strong></td><td colspan="2" style="color:blue; font-size:14px;">' + fmt(totalDinero) + '</td></tr>';
+        html += '<tr style="background:#ffebee;"><td><strong>GASTOS OPERATIVOS</strong></td><td colspan="2" style="color:red;">- ' + fmt(gastos) + '</td></tr>';
+        html += '<tr style="background:#f1f8e9; border-top:2px solid #000;"><td><strong>UTILIDAD NETA (BOLSA)</strong></td><td colspan="2" style="color:green; font-weight:bold; font-size:16px;">' + fmt(neta) + '</td></tr>';
+        
+        html += '<tr><td colspan="3" style="height:10px;"></td></tr>';
+
+        html += '<tr><th colspan="3" style="background:#333; color:white;">REPARTO DE PREMIOS</th></tr>';
+        html += '<tr><td>1ER LUGAR (' + pct1 + '%)</td><td colspan="2" style="font-weight:bold;">' + fmt(m1) + '</td></tr>';
+        if(pct2 > 0) html += '<tr><td>2DO LUGAR (' + pct2 + '%)</td><td colspan="2" style="font-weight:bold;">' + fmt(m2) + '</td></tr>';
+        
+        if(pct0 > 0) html += '<tr><td>0 ACIERTOS (' + pct0 + '%)</td><td colspan="2" style="font-weight:bold;">' + fmt(m0) + '</td></tr>';
+
+        html += '</table><br><br>';
+
+        html += '<table border="1"><tr><th style="background:#ccc;">CLIENTE</th><th style="background:#ccc;">MONTO</th><th style="background:#ccc;">TICKETS</th></tr>' + filas + '</table>';
+        
+        html += '<' + '/body><' + '/html>';
+        
+        descargar(html, "Finanzas_Detalladas.xls");
+    }
+
+    function descargar(html, nombre) {
+        let blob = new Blob(['\ufeff', html], { type: 'application/vnd.ms-excel' });
+        let url = URL.createObjectURL(blob);
+        let a = document.createElement('a'); a.href = url; a.download = nombre; a.click();
+    }
+
+    window.logout = () => { sessionStorage.clear(); window.location.href = 'login.html'; }
+</script>
+</body>
+</html>

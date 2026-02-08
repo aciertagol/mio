@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Admin | Aciertagol</title>
+    <link rel="icon" type="image/png" href="images/logo.png">
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&family=Oswald:wght@400;600&display=swap" rel="stylesheet">
+    
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+    <style>
+        :root { --primary: #0f172a; --secondary: #334155; --accent: #3b82f6; --success: #10b981; --danger: #ef4444; --bg-body: #f1f5f9; }
+        body { background-color: var(--bg-body); font-family: 'Poppins', sans-serif; padding-bottom: 80px; }
+        
+        .navbar-custom { background: #ffffff; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); padding: 1rem 0; }
+        .brand-text { font-family: 'Oswald', sans-serif; font-size: 1.5rem; color: var(--primary); letter-spacing: 1px; }
+        
+        .admin-card { background: white; border: none; border-radius: 16px; box-shadow: 0 4px 6px rgba(0,0,0,0.02); overflow: hidden; margin-bottom: 24px; transition: transform 0.2s; }
+        .card-header-styled { background: #ffffff; padding: 20px 25px; border-bottom: 1px solid #f1f5f9; font-weight: 700; color: var(--primary); display: flex; align-items: center; justify-content: space-between; }
+        
+        .match-row { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 15px; margin-bottom: 12px; display: flex; align-items: center; gap: 10px; }
+        .match-row:hover { border-color: var(--accent); background: #fff; box-shadow: 0 4px 12px rgba(59, 130, 246, 0.08); }
+        .team-img-preview { width: 35px; height: 35px; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.1)); }
+        
+        .upload-box {
+            border: 2px dashed #cbd5e1; border-radius: 12px; padding: 15px; text-align: center; cursor: pointer; transition: 0.3s; background: #f8fafc; position: relative; overflow: hidden;
+        }
+        .upload-box:hover { border-color: var(--accent); background: #eff6ff; }
+        .upload-preview { max-height: 100px; width: 100%; object-fit: cover; border-radius: 8px; display: none; margin-top: 10px; }
+
+        .form-check-input:checked { background-color: var(--success); border-color: var(--success); }
+        .sticky-col { position: sticky; top: 90px; }
+
+        /* AJUSTES SELECT2 */
+        .select2-container--default .select2-selection--single { border: none !important; background: transparent !important; font-weight: bold; font-size: 0.85rem; height: 30px; }
+        .select2-container { width: 100% !important; }
+        .select2-selection__arrow { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-custom sticky-top mb-4">
+        <div class="container">
+            <span class="navbar-brand brand-text"><i class="fa-solid fa-user-shield me-2"></i> MASTER CONTROL</span>
+            <div class="d-flex gap-2">
+                <a href="ventas.html" class="btn btn-light rounded-pill px-4 fw-bold text-primary"><i class="fa-solid fa-chart-pie me-2"></i> Ventas</a>
+                <a href="reportes.html" class="btn btn-outline-dark rounded-pill px-4 fw-bold"><i class="fa-solid fa-file-contract me-2"></i> Reportes</a>
+                <button onclick="logout()" class="btn btn-dark rounded-circle"><i class="fa-solid fa-power-off"></i></button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="row g-4">
+            
+            <div class="col-lg-7">
+                <form id="form-general">
+                    
+                    <div class="admin-card">
+                        <div class="card-header-styled">
+                            <span><i class="fa-solid fa-sliders me-2"></i> CONFIGURACIÓN</span>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="switchEstado" onchange="toggleEstadoLabel()">
+                                <label class="form-check-label fw-bold small ms-2" for="switchEstado" id="lblEstado">ABIERTA</label>
+                            </div>
+                        </div>
+                        <div class="card-body p-4">
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-bold text-muted">COSTO TICKET</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text fw-bold text-success">$</span>
+                                        <input type="number" id="costo" class="form-control fw-bold" value="20">
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-bold text-muted">CIERRE</label>
+                                    <input type="text" id="cierre" class="form-control fw-bold" placeholder="Ej: VIERNES 9:00 PM">
+                                </div>
+                            </div>
+
+                            <hr class="text-muted opacity-25">
+                            <div class="small fw-bold text-primary mb-2 text-uppercase"><i class="fa-solid fa-sack-dollar me-1"></i> DISTRIBUCIÓN DE PREMIOS</div>
+                            
+                            <div class="row g-2 mb-2">
+                                <div class="col-4">
+                                    <label class="form-label small fw-bold text-success">1er LUGAR</label>
+                                    <div class="input-group input-group-sm">
+                                        <input type="number" id="pct_1" class="form-control fw-bold text-center border-success" value="80">
+                                        <span class="input-group-text border-success text-success">%</span>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <label class="form-label small fw-bold text-secondary">2do LUGAR</label>
+                                    <div class="input-group input-group-sm">
+                                        <input type="number" id="pct_2" class="form-control fw-bold text-center" value="20">
+                                        <span class="input-group-text">%</span>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <label class="form-label small fw-bold text-danger">0 ACIERTOS</label>
+                                    <div class="input-group input-group-sm">
+                                        <input type="number" id="pct_0" class="form-control fw-bold text-center border-danger text-danger" value="0">
+                                        <span class="input-group-text border-danger text-danger">%</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="form-check mt-3 bg-light p-2 rounded border border-dashed">
+                                <input class="form-check-input ms-1" type="checkbox" id="checkProteccion">
+                                <label class="form-check-label small fw-bold text-muted ms-2" for="checkProteccion">
+                                    ACTIVAR PROTECCIÓN (Anular premios si son menores al costo del boleto)
+                                </label>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <div class="admin-card">
+                        <div class="card-header-styled"><i class="fa-solid fa-images me-2"></i> BANNERS PROMOCIONALES</div>
+                        <div class="card-body p-4">
+                            <p class="small text-muted mb-3">Sube tus imágenes. Se guardarán en Alta Calidad (HD).</p>
+                            
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <div class="upload-box" onclick="document.getElementById('file1').click()">
+                                        <i class="fa-solid fa-cloud-arrow-up fa-2x text-primary mb-2"></i>
+                                        <div class="small fw-bold">Banner 1</div>
+                                        <input type="file" id="file1" hidden accept="image/*" onchange="procesarImagen(this, 'prev1', 'base64_1')">
+                                        <img id="prev1" class="upload-preview">
+                                        <input type="hidden" id="base64_1"> 
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="upload-box" onclick="document.getElementById('file2').click()">
+                                        <i class="fa-solid fa-cloud-arrow-up fa-2x text-primary mb-2"></i>
+                                        <div class="small fw-bold">Banner 2</div>
+                                        <input type="file" id="file2" hidden accept="image/*" onchange="procesarImagen(this, 'prev2', 'base64_2')">
+                                        <img id="prev2" class="upload-preview">
+                                        <input type="hidden" id="base64_2">
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="upload-box" onclick="document.getElementById('file3').click()">
+                                        <i class="fa-solid fa-cloud-arrow-up fa-2x text-primary mb-2"></i>
+                                        <div class="small fw-bold">Banner 3</div>
+                                        <input type="file" id="file3" hidden accept="image/*" onchange="procesarImagen(this, 'prev3', 'base64_3')">
+                                        <img id="prev3" class="upload-preview">
+                                        <input type="hidden" id="base64_3">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="admin-card">
+                        <div class="card-header-styled"><i class="fa-solid fa-shirt me-2"></i> PARTIDOS</div>
+                        <div class="card-body p-4 bg-light">
+                            <div id="lista-inputs"></div>
+                            <button type="submit" class="btn btn-primary w-100 fw-bold mt-4 py-3 rounded-pill shadow">
+                                <i class="fa-solid fa-floppy-disk me-2"></i> GUARDAR TODO
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="sticky-col">
+                    
+                    <div class="admin-card border-top border-4 border-success">
+                        <div class="card-header-styled text-success">
+                            <span><i class="fa-solid fa-trophy me-2"></i> RESULTADOS</span>
+                        </div>
+                        <div class="card-body p-4">
+                            <form id="form-resultados">
+                                <div id="lista-resultados">
+                                    <div class="text-center py-5 text-muted"><i class="fa-solid fa-circle-notch fa-spin fa-2x"></i></div>
+                                </div>
+                                <div class="d-grid gap-2 mt-3">
+                                    <button type="submit" class="btn btn-success fw-bold rounded-pill shadow-sm">
+                                        <i class="fa-solid fa-check-double me-2"></i> PUBLICAR RESULTADOS
+                                    </button>
+                                    <button type="button" onclick="generarReporteParcial()" class="btn btn-dark fw-bold rounded-pill shadow-sm">
+                                        <i class="fa-brands fa-whatsapp me-2"></i> REPORTE DE AVANCE
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="admin-card border-top border-4 border-danger mt-4">
+                        <div class="card-body text-center p-4">
+                            <h6 class="fw-bold text-danger mb-2"><i class="fa-solid fa-triangle-exclamation"></i> ZONA DE PELIGRO</h6>
+                            <p class="small text-muted mb-3">Borra ventas, reinicia marcadores y limpia los equipos.</p>
+                            <button onclick="borrarTodo()" class="btn btn-outline-danger w-100 fw-bold rounded-pill">
+                                <i class="fa-solid fa-trash-can me-2"></i> INICIAR NUEVA JORNADA
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="modal fade" id="modalReporte" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header bg-dark text-white"><h5 class="modal-title fw-bold">REPORTE DE AVANCE</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div><div class="modal-body"><textarea id="txt-reporte" class="form-control" rows="15" style="font-size:0.85rem; font-family:monospace;"></textarea></div><div class="modal-footer"><button type="button" class="btn btn-primary w-100" onclick="copiarReporte()">COPIAR</button></div></div></div></div>
+    <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 9999"><div id="liveToast" class="toast align-items-center text-white bg-dark border-0"><div class="d-flex"><div class="toast-body fw-bold"><i class="fa-solid fa-check me-2 text-success"></i> <span id="toastMsg">Guardado</span></div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-toast="toast"></button></div></div></div>
+
+<script>
+
+    // CATALOGO MAESTRO ACTUALIZADO
+    const CATALOGO = {
+        "LIGA MX": ["América","Chivas","Cruz Azul","Pumas","Tigres","Monterrey","Toluca","León","Pachuca","Atlas","Santos","Puebla","Querétaro","Mazatlán","Necaxa","Tijuana","Juárez","San Luis"],
+        "LIGA EXPANSIÓN": ["Alebrijes","Atlante","Atl. Morelia","Cancún FC","Celaya","Correcaminos","Dorados","Leones Negros","Mineros","Tapatío","Tepatitlán","Tlaxcala","Venados"],
+        "PREMIER LEAGUE": ["Arsenal","Aston Villa","Bournemouth","Brentford","Brighton","Chelsea","Crystal Palace","Everton","Fulham","Ipswich Town","Leicester","Liverpool","Man City","Man United","Newcastle","Nottm Forest","Southampton","Tottenham","West Ham","Wolves"],
+        "LALIGA": ["Alavés","Athletic Club","Atlético Madrid","Barcelona","Betis","Celta","Espanyol","Getafe","Girona","Las Palmas","Leganés","Mallorca","Osasuna","Rayo Vallecano","Real Madrid","Real Sociedad","Sevilla","Valencia","Valladolid","Villarreal"],
+        "SERIE A": ["Atalanta","Bologna","Cagliari","Como","Empoli","Fiorentina","Genoa","Inter","Juventus","Lazio","Lecce","Milan","Monza","Napoli","Parma","Roma","Torino","Udinese","Venezia","Verona"],
+        "BUNDESLIGA": ["Augsburg","Bayer Leverkusen","Bayern","Dortmund","E. Frankfurt","Freiburg","Heidenheim","Hoffenheim","Holstein Kiel","Leipzig","Mainz","Mönchengladbach","Pauli","Stuttgart","Union Berlin","Werder Bremen","Wolfsburg"],
+        "LIGUE 1": ["Angers","Auxerre","Brest","Le Havre","Lens","Lille","Lyon","Marseille","Monaco","Montpellier","Nantes","Nice","PSG","Reims","Rennes","St-Étienne","Strasbourg","Toulouse"],
+        "EREDIVISIE": ["Ajax","Almere City","AZ Alkmaar","Feyenoord","Fortuna Sittard","Go Ahead Eagles","Groningen","Heerenveen","Heracles","NAC Breda","NEC Nijmegen","PEC Zwolle","PSV","RKC Waalwijk","Sparta Rotterdam","Twente","Utrecht","Willem II"],
+        "MLS": ["Atlanta United","Austin FC","Charlotte FC","Chicago Fire","Cincinnati","Colorado Rapids","Columbus Crew","FC Dallas","D.C. United","Houston Dynamo","Inter Miami","LA Galaxy","LAFC","Minnesota Utd","Montreal","Nashville SC","New England","NY Red Bulls","NYCFC","Orlando City","Philadelphia","Portland","Real Salt Lake","San Jose","Seattle Sounders","Sporting KC","St. Louis City","Toronto FC","Vancouver"],
+        "BRASILEIRÃO": ["Athletico-PR","Atlético-GO","Atlético-MG","Bahia","Botafogo","Corinthians","Criciúma","Cruzeiro","Cuiabá","Flamengo","Fluminense","Fortaleza","Grêmio","Internacional","Juventude","Palmeiras","Red Bull Bragantino","São Paulo","Vasco da Gama","Vitória"],
+        "LIGA ARGENTINA": ["Argentinos Jrs","Atl. Tucumán","Banfield","Barracas Central","Belgrano","Boca Juniors","Central Córdoba","Def. y Justicia","Dep. Riestra","Estudiantes LP","Gimnasia LP","Godoy Cruz","Huracán","Independiente","Ind. Rivadavia","Instituto","Lanús","Newell's","Platense","Racing","River Plate","Rosario Central","San Lorenzo","Sarmiento","Talleres","Tigre","Unión","Vélez Sarsfield"],
+        "MUNDIAL 2026": ["Canadá","Estados Unidos","México","Argentina","Brasil","Uruguay","Colombia","Ecuador","Francia","Inglaterra","España","Alemania","Italia","Países Bajos","Portugal","Bélgica","Japón","Corea del Sur","Australia","Marruecos","Senegal"]
+    };
+
+    const firebaseConfig={apiKey:"AIzaSyDk0Kic6TRsM5wHQLt3Jdk1GzQw01pRG1o",authDomain:"quiniela-2026-615ff.firebaseapp.com",projectId:"quiniela-2026-615ff",storageBucket:"quiniela-2026-615ff.firebasestorage.app",messagingSenderId:"951724095081",appId:"1:951724095081:web:0ee0cfb6def32529a294f8"},db=(firebase.initializeApp(firebaseConfig),firebase.firestore());function getOpts(t){let a='<option value="">Seleccionar...</option>';for(var e in CATALOGO)a+=`<optgroup label="${e}">`,CATALOGO[e].forEach(e=>{a+=`<option value="${e}" ${e===t?"selected":""}>${e}</option>`}),a+="</optgroup>";return a}function getImgSrc(e){return e?`images/${e}.png`:"data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="}async function load(){let a={},n={};try{var e=await db.collection("config").doc("semana").get(),t=(e.exists&&(a=e.data()),await db.collection("config").doc("resultados").get());t.exists&&(n=t.data())}catch(e){console.error(e)}document.getElementById("costo").value=a.costo||20,document.getElementById("cierre").value=a.cierre||"",document.getElementById("pct_1").value=void 0!==a.pct_1?a.pct_1:80,document.getElementById("pct_2").value=void 0!==a.pct_2?a.pct_2:20,document.getElementById("pct_0").value=void 0!==a.pct_0?a.pct_0:0,document.getElementById("checkProteccion").checked=a.proteccion||!1;for(var e="cerrada"!==a.estatus,o=(document.getElementById("switchEstado").checked=e,toggleEstadoLabel(),["1","2","3"].forEach((e,t)=>{t=a.banners?.[t]||"";(document.getElementById("base64_"+e).value=t)&&((e=document.getElementById("prev"+e)).src=t,e.style.display="block")}),a.lista||[]);o.length<10;)o.push({L:"",V:""});const c=document.getElementById("lista-inputs"),s=document.getElementById("lista-resultados");c.innerHTML="",s.innerHTML="",o.forEach((e,t)=>{c.innerHTML+=`
+            <div class="match-row">
+                <div class="fw-bold text-muted small me-2">#${t+1}</div>
+                <div class="d-flex align-items-center flex-grow-1">
+                    <img id="imgL_prev_${t}" src="${getImgSrc(e.L)}" class="team-img-preview">
+                    <select id="L_${t}" class="form-select form-select-sm fw-bold border-0 bg-transparent team-select" onchange="updateTeamImg('L', ${t}, this.value)">${getOpts(e.L)}</select>
+                </div>
+                <div class="vs-badge">VS</div>
+                <div class="d-flex align-items-center flex-grow-1 justify-content-end text-end">
+                    <select id="V_${t}" class="form-select form-select-sm fw-bold border-0 bg-transparent text-end team-select" onchange="updateTeamImg('V', ${t}, this.value)">${getOpts(e.V)}</select>
+                    <img id="imgV_prev_${t}" src="${getImgSrc(e.V)}" class="team-img-preview">
+                </div>
+            </div>`;var a=n["p"+t]||"";s.innerHTML+=`
+            <div class="d-flex align-items-center justify-content-between p-2 border-bottom">
+                <div class="d-flex align-items-center" style="width:45%">
+                    <img src="${getImgSrc(e.L)}" width="25" class="me-2">
+                    <small class="fw-bold lh-1 text-truncate">${e.L||"Local"}</small>
+                </div>
+                <div class="btn-group btn-group-sm">
+                    <input type="radio" class="btn-check" name="res_${t}" id="btnL_${t}" value="L" ${"L"===a?"checked":""}>
+                    <label class="btn btn-outline-success" for="btnL_${t}">L</label>
+                    <input type="radio" class="btn-check" name="res_${t}" id="btnE_${t}" value="E" ${"E"===a?"checked":""}>
+                    <label class="btn btn-outline-warning" for="btnE_${t}">E</label>
+                    <input type="radio" class="btn-check" name="res_${t}" id="btnV_${t}" value="V" ${"V"===a?"checked":""}>
+                    <label class="btn btn-outline-danger" for="btnV_${t}">V</label>
+                </div>
+                <div class="d-flex align-items-center justify-content-end" style="width:45%">
+                    <small class="fw-bold lh-1 text-truncate text-end">${e.V||"Visita"}</small>
+                    <img src="${getImgSrc(e.V)}" width="25" class="ms-2">
+                </div>
+            </div>`}),setTimeout(()=>{$(".team-select").select2({placeholder:"Buscar...",allowClear:!0,dropdownParent:$("#lista-inputs")})},100)}function updateTeamImg(e,t,a){document.getElementById(`img${e}_prev_`+t).src=`images/${a}.png`}function toggleEstadoLabel(){var e=document.getElementById("switchEstado"),t=document.getElementById("lblEstado");e.checked?(t.innerText="ABIERTA",t.className="form-check-label fw-bold small ms-2 text-success"):(t.innerText="CERRADA",t.className="form-check-label fw-bold small ms-2 text-danger")}function procesarImagen(e,o,c){var t;e.files&&e.files[0]&&(e=e.files[0],(t=new FileReader).onload=function(e){const n=new Image;n.src=e.target.result,n.onload=function(){var e=document.createElement("canvas"),t=1280,a=t/n.width;n.width>t?(e.width=t,e.height=n.height*a):(e.width=n.width,e.height=n.height);e.getContext("2d").drawImage(n,0,0,e.width,e.height);t=e.toDataURL("image/jpeg",.9);document.getElementById(o).src=t,document.getElementById(o).style.display="block",document.getElementById(c).value=t}},t.readAsDataURL(e))}async function borrarTodo(){if(confirm("⚠️ ¿INICIAR NUEVA JORNADA?\n\nSe borrará TODO."))try{var e=await db.collection("ventas_2026").get();const a=db.batch();e.docs.forEach(e=>a.delete(e.ref)),await a.commit(),await db.collection("config").doc("resultados").set({});var t=[];for(let e=0;e<10;e++)t.push({L:"",V:""});await db.collection("config").doc("semana").update({lista:t,cierre:"",estatus:"abierta"}),alert("✅ Jornada reiniciada."),window.location.reload()}catch(e){alert("Error: "+e.message)}}function mostrarNotificacion(e){document.getElementById("toastMsg").innerText=e,new bootstrap.Toast(document.getElementById("liveToast")).show()}sessionStorage.getItem("admin_auth")||(window.location.href="login.html"),document.getElementById("form-general").addEventListener("submit",async e=>{e.preventDefault();var e=e.target.querySelector('button[type="submit"]'),t=e.innerHTML;e.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> GUARDANDO...',e.disabled=!0;try{var a=document.getElementById("base64_1").value,n=document.getElementById("base64_2").value,o=document.getElementById("base64_3").value,c=[];for(let e=0;e<10;e++)c.push({L:document.getElementById("L_"+e).value,V:document.getElementById("V_"+e).value});var s=parseInt(document.getElementById("pct_1").value)||0,l=parseInt(document.getElementById("pct_2").value)||0,r=parseInt(document.getElementById("pct_0").value)||0;await db.collection("config").doc("semana").set({costo:document.getElementById("costo").value,cierre:document.getElementById("cierre").value,estatus:document.getElementById("switchEstado").checked?"abierta":"cerrada",banners:[a,n,o].filter(e=>e),lista:c,pct_1:s,pct_2:l,pct_0:r,proteccion:document.getElementById("checkProteccion").checked}),mostrarNotificacion("Configuración Guardada"),load()}catch(e){alert("Error: "+e.message)}finally{e.innerHTML=t,e.disabled=!1}}),document.getElementById("form-resultados").addEventListener("submit",async e=>{e.preventDefault();try{var a={};for(let t=0;t<10;t++){var n,o=document.getElementsByName("res_"+t);let e="";for(n of o)n.checked&&(e=n.value);a["p"+t]=e}await db.collection("config").doc("resultados").set(a),mostrarNotificacion("Resultados publicados")}catch(e){alert(e.message)}}),window.generarReporteParcial=async()=>{var e=document.querySelector('button[onclick="generarReporteParcial()"]');e.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> CALCULANDO...';try{let o=[],a=0;for(let t=0;t<9;t++){var n,s=document.getElementsByName("res_"+t);let e=null;for(n of s)n.checked&&(e=n.value);o.push(e),e&&a++}if(0===a)return alert("Selecciona resultados primero."),void(e.innerHTML='<i class="fa-brands fa-whatsapp me-2"></i> REPORTE DE AVANCE');var l=await db.collection("ventas_2026").get();let c=[];if(l.forEach(e=>{const n=e.data();n.tickets&&Array.isArray(n.tickets)&&n.tickets.forEach((t,e)=>{let a=0;if(t.pronos&&Array.isArray(t.pronos))for(let e=0;e<9;e++)o[e]&&t.pronos[e]&&t.pronos[e].includes(o[e])&&a++;c.push({nombre:n.nombre||"Anónimo",id:e+1,aciertos:a})})}),0===c.length)return alert("No hay boletos vendidos."),void(e.innerHTML='<i class="fa-brands fa-whatsapp me-2"></i> REPORTE DE AVANCE');c.sort((e,t)=>t.aciertos-e.aciertos);const d=c[0].aciertos;var r=c.filter(e=>e.aciertos===d),i=c.filter(e=>0===e.aciertos);let t=`⚽ *REPORTE DE JORNADA* ⚽
+📊 Partidos Jugados: ${a}/9
+📝 Resultados: `;o.forEach(e=>t+=e?`[${e}] `:"[?] "),t+=`
+
+🏆 *LÍDERES (${d} Aciertos)*
+`,r.slice(0,15).forEach(e=>t+=`• ${e.nombre} (T${e.id})
+`),15<r.length&&(t+=`... y ${r.length-15} más.
+`),0<(parseInt(document.getElementById("pct_0").value)||0)&&(t+=`
+📉 *CANDIDATOS AL 0 (0 Aciertos)*
+`,0<i.length?(i.slice(0,15).forEach(e=>t+=`• ${e.nombre} (T${e.id})
+`),15<i.length&&(t+=`... y ${i.length-15} más.
+`)):t+=`(Nadie sobrevive con 0 aciertos)
+`),t+=`
+📅 *¡Aún faltan ${9-a} partidos! Nada está escrito.*`,document.getElementById("txt-reporte").value=t,new bootstrap.Modal(document.getElementById("modalReporte")).show()}catch(e){console.error(e)}e.innerHTML='<i class="fa-brands fa-whatsapp me-2"></i> REPORTE DE AVANCE'},window.copiarReporte=()=>{document.getElementById("txt-reporte").select(),document.execCommand("copy"),mostrarNotificacion("Copiado")},window.logout=()=>{sessionStorage.clear(),window.location.href="login.html"},load();
+</script>
+</body>
+</html>
